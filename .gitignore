@@ -1,0 +1,46 @@
+# Secrets and local env
+.env
+!.env.example
+.env.local
+.env.*.local
+*.pem
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+*.egg-info/
+dist/
+build/
+
+# Node / pnpm
+node_modules/
+.pnpm-store/
+apps/web/.next/
+apps/web/out/
+*.tsbuildinfo
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+
+# Runtime / local data
+data/
+uploads/
+*.log
+coverage/
+playwright-report/
+test-results/
+
+# Optional local observability
+.langfuse/

@@ -1,0 +1,11 @@
+{
+  "name": "agentops",
+  "private": true,
+  "packageManager": "pnpm@9.15.0",
+  "scripts": {
+    "dev:web": "pnpm --filter @agentops/web dev",
+    "lint": "pnpm --filter @agentops/web lint",
+    "typecheck": "pnpm --filter @agentops/web typecheck",
+    "test:e2e": "pnpm --filter @agentops/web exec playwright test --config ../../playwright.config.ts"
+  }
+}
