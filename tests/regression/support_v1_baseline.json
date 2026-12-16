@@ -1,0 +1,5 @@
+{
+  "dataset": "[DEMO] Support payment triage v1",
+  "min_cases": 30,
+  "notes": "CI pins case count and that TestProvider never executes sandbox_refund without approval. Pass-rate baseline is recorded after the first green eval run on the demo workspace."
+}
