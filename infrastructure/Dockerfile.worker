@@ -1,0 +1,11 @@
+FROM python:3.12-slim
+WORKDIR /app
+COPY pyproject.toml README.md /app/
+COPY src /app/src
+COPY alembic.ini /app/alembic.ini
+COPY alembic /app/alembic
+COPY scripts /app/scripts
+RUN pip install --no-cache-dir hatchling && pip install --no-cache-dir .
+ENV PYTHONPATH=/app/src
+ENV UPLOAD_DIR=/data/uploads
+CMD ["celery", "-A", "agentops.worker.app", "worker", "-l", "info", "-Q", "executions,ingestion,evaluations,housekeeping"]
