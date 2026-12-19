@@ -26,6 +26,10 @@ def get_provider(name: str | None = None) -> LLMProvider:
         from agentops.providers.remote import OpenAICompatibleProvider
 
         return OpenAICompatibleProvider()
+    if name == "openrouter":
+        from agentops.providers.remote import OpenRouterProvider
+
+        return OpenRouterProvider()
     raise AppError("validation_error", f"Unknown provider {name}")
 
 
@@ -37,6 +41,7 @@ def configured_providers() -> list[dict]:
         items.append({"id": "anthropic", "label": "Anthropic", "configured": False})
     items.append({"id": "openai", "label": "OpenAI", "configured": bool(settings.openai_api_key)})
     items.append({"id": "gemini", "label": "Gemini", "configured": bool(settings.gemini_api_key)})
+    items.append({"id": "openrouter", "label": "OpenRouter", "configured": bool(settings.openrouter_api_key)})
     items.append(
         {
             "id": "openai_compatible",

@@ -18,6 +18,7 @@ import {
 import { api } from "@/lib/api";
 import { useAppStore } from "@/lib/store";
 import { Mark } from "./Mark";
+import { ProviderKeys } from "./ProviderKeys";
 
 const NAV = [
   { href: "/overview", label: "Overview", icon: LayoutDashboard },
@@ -65,7 +66,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex h-screen">
       <aside
-        className="flex h-full flex-col border-r bg-[var(--bg-surface)]"
+        className="flex h-full flex-col overflow-y-auto border-r bg-[var(--bg-surface)]"
         style={{ width: collapsed ? 48 : 220 }}
       >
         <div className="flex h-10 items-center gap-2 border-b px-3">
@@ -107,6 +108,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
             );
           })}
         </nav>
+        {!collapsed && me.workspaces.some((w) => w.role === "admin" || w.role === "owner") && <ProviderKeys />}
         <div className="border-t p-2 text-[12px] text-[var(--text-muted)]">
           {!collapsed && (
             <button

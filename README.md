@@ -20,7 +20,7 @@ scripts             Seed, eval dataset, MCP demo policies
 
 ## Local setup
 
-Requires Docker (Postgres 16 + pgvector, Redis) or equivalent.
+Requires Docker (Postgres 16 + pgvector, Redis) or equivalent. Native Windows steps are in `docs/DEPLOY.md`.
 
 ```bash
 cp .env.example .env
@@ -28,7 +28,8 @@ cp .env.example .env
 docker compose up --build
 ```
 
-App: http://localhost:3000  
+Landing: http://localhost:3000  
+App: http://localhost:3000/login  
 API docs: http://localhost:8000/api/v1/docs
 
 **Demo login (synthetic):** `owner@demo.agentops.local` / `demo-password-ok`  
@@ -36,7 +37,7 @@ Viewer: `viewer@demo.agentops.local` / `demo-password-ok`
 
 The demo workspace, `[DEMO] Payment support` workflow, SANDBOX customers/transactions, policy documents and a 30+ case evaluation dataset are seeded on API boot.
 
-LLM keys are **optional**. Default provider is `test / deterministic`. Real Anthropic/OpenAI/Gemini keys stay in server env (`.env`) and never go to the browser.
+LLM keys are **optional**. Default provider is `test / deterministic`. GPT, Claude, and OpenRouter keys can be set in `.env` or, after sign-in, in the lower-left **Model keys** panel. The browser submits a key once; the server stores ciphertext and never returns the full secret.
 
 Without Docker, after Postgres/Redis are up:
 
@@ -67,7 +68,7 @@ On Windows PowerShell use `$env:PYTHONPATH = "src"`.
 - Session cookies (httpOnly), CSRF on mutating requests, Argon2id passwords.
 - Workspace isolation on every query; RBAC in `src/agentops/workspaces/rbac.py`.
 - Retrieved documents are fenced as untrusted; injection heuristic is a mitigation, not a guarantee.
-- Secrets redacted at write time. Provider keys are env-only.
+- Secrets redacted at write time. Provider keys stay server-side (env or encrypted store).
 
 ## Tests
 

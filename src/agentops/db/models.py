@@ -452,6 +452,19 @@ class SandboxTicket(Base):
     )
 
 
+class ProviderCredential(Base):
+    """Instance-level encrypted model provider keys. Ciphertext only; never returned by the API."""
+
+    __tablename__ = "provider_credentials"
+    provider: Mapped[str] = mapped_column(Text, primary_key=True)
+    ciphertext: Mapped[str] = mapped_column(Text, nullable=False)
+    hint: Mapped[str] = mapped_column(Text, nullable=False)
+    updated_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
+    )
+
+
 class ExecutionCheckpoint(Base):
     """LangGraph-compatible checkpoint store (simplified durable state)."""
 

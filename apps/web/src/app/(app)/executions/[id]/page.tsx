@@ -25,7 +25,7 @@ export default function ExecutionDetailPage() {
   });
   const d = q.data;
   if (!d) return <div className="p-4 text-[var(--text-muted)]">Loading…</div>;
-  const steps = (d.steps as { node_id: string; node_type: string; status: string; duration_ms: number; output: unknown; error: unknown }[]) || [];
+  const steps = (d.steps as { id: string; node_id: string; node_type: string; status: string; duration_ms: number; output: unknown; error: unknown }[]) || [];
   return (
     <div className="flex h-full flex-col">
       <div className="border-b px-4 py-3">
@@ -37,8 +37,8 @@ export default function ExecutionDetailPage() {
           </span>
         </div>
       </div>
-      <div className="grid min-h-0 flex-1 grid-cols-12">
-        <div className="col-span-5 overflow-auto border-r p-3">
+      <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-12">
+        <div className="overflow-auto border-b p-3 lg:col-span-5 lg:border-b-0 lg:border-r">
           <div className="mb-2 text-[12px] text-[var(--text-muted)]">Timeline</div>
           {(ev.data?.items || []).map((e) => (
             <div key={e.sequence} className="mb-2 border-l-2 pl-2">
@@ -51,10 +51,10 @@ export default function ExecutionDetailPage() {
             </div>
           ))}
         </div>
-        <div className="col-span-4 overflow-auto border-r p-3">
+        <div className="overflow-auto border-b p-3 lg:col-span-4 lg:border-b-0 lg:border-r">
           <div className="mb-2 text-[12px] text-[var(--text-muted)]">Steps</div>
           {steps.map((s) => (
-            <div key={s.node_id + s.status} className="mb-2 border p-2">
+            <div key={s.id} className="mb-2 border p-2">
               <div className="flex justify-between">
                 <span className="font-mono text-[12px]">{s.node_id}</span>
                 <StatusTick status={s.status} />
@@ -65,7 +65,7 @@ export default function ExecutionDetailPage() {
             </div>
           ))}
         </div>
-        <div className="col-span-3 overflow-auto p-3">
+        <div className="overflow-auto p-3 lg:col-span-3">
           <div className="mb-2 text-[12px] text-[var(--text-muted)]">Output</div>
           <pre className="whitespace-pre-wrap font-mono text-[11px]">{JSON.stringify(d.output || d.error, null, 2)}</pre>
         </div>

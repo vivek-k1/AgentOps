@@ -6,7 +6,7 @@ import time
 import uuid
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -27,6 +27,7 @@ from agentops.executions.events import emit
 from agentops.knowledge.injection import fence, flag_injection
 from agentops.knowledge.retrieve import hybrid_search
 from agentops.providers.base import CompletionRequest, Message
+from agentops.providers.credentials import apply_stored_credentials
 from agentops.providers.factory import get_provider
 from agentops.tools.registry import ToolContext, get_tool
 from agentops.workflows.schema import WorkflowGraph
@@ -59,6 +60,7 @@ def run_execution(db: Session, execution_id: uuid.UUID, resume: bool = False) ->
     elif ex.status != "running":
         return
 
+    apply_stored_credentials(db)
     version = db.get(WorkflowVersion, ex.workflow_version_id)
     graph = WorkflowGraph.model_validate(version.graph)
     state = _load_state(db, ex, graph)
@@ -130,18 +132,25 @@ def _pick_next(graph: WorkflowGraph, node_id: str, state: dict) -> str:
     edges = _edges_from(graph, node_id)
     if not edges:
         return "__end__"
-    node = next(n for n in graph.nodes if n.id == node_id)
-    if node.type == "condition" or node.type == "llm_agent":
-        label = state.get("_branch")
-        if label:
-            for e in edges:
-                if e.label == label:
-                    return e.target
-        # default: unlabeled or first
+    label = state.get("_branch")
+    if label:
+        for e in edges:
+            if e.label == label:
+                return e.target
     for e in edges:
         if not e.label or e.label in ("true", None):
             return e.target
     return edges[0].target
+
+
+def _next_attempt(db: Session, execution_id: uuid.UUID, node_id: str) -> int:
+    prior = db.scalar(
+        select(func.max(ExecutionStep.attempt)).where(
+            ExecutionStep.execution_id == execution_id,
+            ExecutionStep.node_id == node_id,
+        )
+    )
+    return int(prior or 0) + 1
 
 
 def _run_node(db: Session, ex: Execution, graph: WorkflowGraph, node, state: dict, version: WorkflowVersion) -> bool:
@@ -153,7 +162,7 @@ def _run_node(db: Session, ex: Execution, graph: WorkflowGraph, node, state: dic
         node_id=node.id,
         node_type=node.type,
         status="running",
-        attempt=1,
+        attempt=_next_attempt(db, ex.id, node.id),
         input=redact({"state_keys": list(state.keys())}),
     )
     db.add(step)

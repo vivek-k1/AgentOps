@@ -4,12 +4,14 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
 import {
   ReactFlow,
+  ReactFlowProvider,
   Background,
   Controls,
   MiniMap,
   addEdge,
   useEdgesState,
   useNodesState,
+  useReactFlow,
   Connection,
   Node,
   Edge,
@@ -48,6 +50,21 @@ type GraphNode = {
   data: Record<string, unknown>;
 };
 type GraphEdge = { id: string; source: string; target: string; label?: string | null };
+
+function FitGraph({ nodeCount }: { nodeCount: number }) {
+  const { fitView } = useReactFlow();
+  useEffect(() => {
+    if (!nodeCount) return;
+    const run = () => fitView({ padding: 0.18, minZoom: 0.15, maxZoom: 1 });
+    const frame = requestAnimationFrame(run);
+    const later = window.setTimeout(run, 200);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.clearTimeout(later);
+    };
+  }, [nodeCount, fitView]);
+  return null;
+}
 
 function toFlow(graph: { nodes?: GraphNode[]; edges?: GraphEdge[] } | null): { nodes: Node[]; edges: Edge[] } {
   return {
@@ -171,8 +188,8 @@ export default function EditorPage() {
       body: JSON.stringify({
         workflow_id: id,
         input: {
-          customer_id: "cust_demo_001",
-          payment_attempt_id: "pay_demo_failed_001",
+          customer_id: "cust_demo_002",
+          payment_attempt_id: "pay_demo_failed_002",
           message: "My card was declined on a failed payment, please refund.",
         },
       }),
@@ -205,8 +222,8 @@ export default function EditorPage() {
           {issues.map((i) => i.message).join(" · ")}
         </div>
       )}
-      <div className="flex min-h-0 flex-1">
-        <aside className="w-[220px] overflow-auto border-r bg-[var(--bg-surface)] p-2">
+      <div className="flex min-h-0 min-w-0 flex-1">
+        <aside className="hidden w-[220px] shrink-0 overflow-auto border-r bg-[var(--bg-surface)] p-2 md:block">
           <div className="mb-2 text-[11px] uppercase text-[var(--text-muted)]">Node library</div>
           {TYPES.map((t) => (
             <button
@@ -218,22 +235,27 @@ export default function EditorPage() {
             </button>
           ))}
         </aside>
-        <div className="flex-1 bg-[var(--bg-app)]">
-          <ReactFlow
-            nodes={nodes}
-            edges={edges}
-            onNodesChange={onNodesChange}
-            onEdgesChange={onEdgesChange}
-            onConnect={onConnect}
-            onSelectionChange={(s) => setSelected(s.nodes[0] || null)}
-            fitView
-          >
-            <Background gap={16} />
-            <MiniMap />
-            <Controls />
-          </ReactFlow>
+        <div className="min-h-[320px] min-w-0 flex-1 bg-[var(--bg-app)]">
+          <ReactFlowProvider>
+            <ReactFlow
+              nodes={nodes}
+              edges={edges}
+              onNodesChange={onNodesChange}
+              onEdgesChange={onEdgesChange}
+              onConnect={onConnect}
+              onSelectionChange={(s) => setSelected(s.nodes[0] || null)}
+              minZoom={0.15}
+              fitView
+              fitViewOptions={{ padding: 0.18, minZoom: 0.15 }}
+            >
+              <FitGraph nodeCount={nodes.length} />
+              <Background gap={16} />
+              <MiniMap />
+              <Controls />
+            </ReactFlow>
+          </ReactFlowProvider>
         </div>
-        <aside className="w-[320px] overflow-auto border-l bg-[var(--bg-surface)] p-3">
+        <aside className="hidden w-[320px] shrink-0 overflow-auto border-l bg-[var(--bg-surface)] p-3 lg:block">
           <div className="mb-2 text-[12px] text-[var(--text-muted)]">Inspector</div>
           {selected ? (
             <div className="space-y-2 text-[12px]">

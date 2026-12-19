@@ -55,3 +55,61 @@ body {
     animation-duration: 0ms !important;
   }
 }
+
+.landing-rise {
+  animation: landing-rise 180ms ease-out both;
+}
+
+.landing-step {
+  animation: landing-rise 180ms ease-out both;
+}
+
+.landing-step:nth-child(1) { animation-delay: 40ms; }
+.landing-step:nth-child(2) { animation-delay: 80ms; }
+.landing-step:nth-child(3) { animation-delay: 120ms; }
+.landing-step:nth-child(4) { animation-delay: 160ms; }
+.landing-step:nth-child(5) { animation-delay: 200ms; }
+.landing-step:nth-child(6) { animation-delay: 240ms; }
+
+.landing-frame img {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: var(--bg-app);
+}
+
+.landing-path {
+  position: relative;
+}
+
+.landing-path::before {
+  content: "";
+  position: absolute;
+  left: 27px;
+  top: 18px;
+  bottom: 18px;
+  width: 1px;
+  background: var(--border-strong);
+  transform-origin: top;
+  animation: landing-draw 600ms ease-out both;
+}
+
+@keyframes landing-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes landing-draw {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" fill="none">
+  <rect width="640" height="360" fill="#0B0D10"/>
+  <rect width="640" height="48" fill="#111418"/>
+  <rect x="16" y="20" width="8" height="8" fill="#34D399"/>
+  <text x="32" y="29" fill="#F0F2F5" font-family="ui-sans-serif,system-ui" font-size="13">Completed</text>
+  <rect x="16" y="64" width="250" height="272" fill="#111418" stroke="#282D35"/>
+  <text x="28" y="88" fill="#697280" font-family="ui-sans-serif,system-ui" font-size="11">Timeline</text>
+  <text x="28" y="116" fill="#A0A7B2" font-family="ui-monospace,monospace" font-size="11">approval.requested</text>
+  <text x="28" y="140" fill="#A0A7B2" font-family="ui-monospace,monospace" font-size="11">tool.succeeded</text>
+  <text x="28" y="164" fill="#A0A7B2" font-family="ui-monospace,monospace" font-size="11">execution.completed</text>
+  <rect x="282" y="64" width="342" height="272" fill="#111418" stroke="#282D35"/>
+  <text x="294" y="88" fill="#697280" font-family="ui-sans-serif,system-ui" font-size="11">Output</text>
+  <text x="294" y="120" fill="#F0F2F5" font-family="ui-monospace,monospace" font-size="12">status: refunded</text>
+  <text x="294" y="144" fill="#A0A7B2" font-family="ui-monospace,monospace" font-size="12">sandbox: true</text>
+  <text x="294" y="168" fill="#A0A7B2" font-family="ui-monospace,monospace" font-size="12">refunded_cents: 4999</text>
+  <text x="294" y="200" fill="#697280" font-family="ui-sans-serif,system-ui" font-size="11">No real money moved.</text>
+</svg>

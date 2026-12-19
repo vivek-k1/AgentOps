@@ -2,6 +2,7 @@
 
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { Mark } from "@/components/Mark";
 import { api } from "@/lib/api";
 
@@ -34,13 +35,13 @@ export default function LoginPage() {
   return (
     <div className="flex min-h-screen items-center justify-center">
       <form onSubmit={onSubmit} className="w-[360px] border bg-[var(--bg-surface)] p-6">
-        <div className="mb-4 flex items-center gap-2">
+        <Link href="/" className="mb-4 flex items-center gap-2">
           <Mark />
           <div>
             <div className="text-[16px] font-medium">AgentOps</div>
             <div className="text-[12px] text-[var(--text-muted)]">Operational AI workflows</div>
           </div>
-        </div>
+        </Link>
         <label className="mb-2 block text-[12px] text-[var(--text-secondary)]">Email</label>
         <input
           className="mb-3 h-8 w-full rounded-[4px] border bg-transparent px-2"

@@ -2,21 +2,22 @@ from __future__ import annotations
 
 import secrets
 import uuid
+from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import Any
+from typing import Annotated, Any
 
 from fastapi import Depends, FastAPI, File, Request, Response, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, StreamingResponse
-from pydantic import BaseModel, EmailStr
+from pydantic import AfterValidator, BaseModel
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from agentops.api.deps import UserDep, get_db
 from agentops.auth.service import login, logout, register_user
 from agentops.core.config import settings
-from agentops.core.errors import AppError, Conflict, NotFound
+from agentops.core.errors import AppError, Conflict, Forbidden, NotFound
 from agentops.core.ids import sha256_hex
 from agentops.db.models import (
     ApprovalRequest,
@@ -37,10 +38,11 @@ from agentops.db.models import (
     WorkflowVersion,
     Workspace,
 )
-from agentops.db.session import engine
+from agentops.db.session import SessionLocal, engine
 from agentops.executions.enqueue import enqueue_run
 from agentops.knowledge.ingest import ingest_document
 from agentops.knowledge.retrieve import hybrid_search
+from agentops.providers.credentials import apply_stored_credentials, credential_status, save_credentials
 from agentops.providers.factory import configured_providers
 from agentops.tools.builtin import load_builtin_tools
 from agentops.tools.mcp import list_mcp_resources
@@ -51,7 +53,26 @@ from agentops.workspaces.service import add_member, change_role, create_workspac
 
 load_builtin_tools()
 
-app = FastAPI(title="AgentOps API", version="0.1.0", docs_url="/api/v1/docs", openapi_url="/api/v1/openapi.json")
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    db = SessionLocal()
+    try:
+        apply_stored_credentials(db)
+    except Exception:
+        pass
+    finally:
+        db.close()
+    yield
+
+
+app = FastAPI(
+    title="AgentOps API",
+    version="0.1.0",
+    docs_url="/api/v1/docs",
+    openapi_url="/api/v1/openapi.json",
+    lifespan=lifespan,
+)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[settings.app_base_url, "http://localhost:3000"],
@@ -118,14 +139,25 @@ def _audit(db: Session, action: str, user: User | None, ws: uuid.UUID | None, rt
     )
 
 
+def _normalize_email(value: str) -> str:
+    email = value.strip().lower()
+    if "@" not in email or email.startswith("@") or email.endswith("@"):
+        raise ValueError("invalid email")
+    return email
+
+
+# Allows demo addresses such as owner@demo.agentops.local (EmailStr rejects .local).
+Email = Annotated[str, AfterValidator(_normalize_email)]
+
+
 class RegisterIn(BaseModel):
-    email: EmailStr
+    email: Email
     password: str
     display_name: str
 
 
 class LoginIn(BaseModel):
-    email: EmailStr
+    email: Email
     password: str
 
 
@@ -134,7 +166,7 @@ class WorkspaceIn(BaseModel):
 
 
 class MemberIn(BaseModel):
-    email: EmailStr
+    email: Email
     role: str
 
 
@@ -182,6 +214,12 @@ class CaseIn(BaseModel):
     input: dict[str, Any]
     expected: dict[str, Any]
     assertions: list = []
+
+
+class ProviderKeysIn(BaseModel):
+    openai_api_key: str | None = None
+    anthropic_api_key: str | None = None
+    openrouter_api_key: str | None = None
 
 
 class EvalRunIn(BaseModel):
@@ -651,9 +689,38 @@ def kb_search(workspace_id: uuid.UUID, kb_id: uuid.UUID, body: SearchIn, user: U
     return {"items": hybrid_search(db, str(workspace_id), str(kb_id), body.query, body.k)}
 
 
+def _require_key_admin(db: Session, user: User) -> None:
+    roles = db.scalars(select(Membership.role).where(Membership.user_id == user.id)).all()
+    if not any(role in ("admin", "owner") for role in roles):
+        raise Forbidden("Only workspace admins can manage provider keys")
+
+
+@app.get("/api/v1/provider-credentials")
+def provider_credentials_get(user: UserDep, db: Session = Depends(get_db)):
+    _require_key_admin(db, user)
+    return credential_status(db)
+
+
+@app.put("/api/v1/provider-credentials")
+def provider_credentials_put(body: ProviderKeysIn, user: UserDep, db: Session = Depends(get_db)):
+    _require_key_admin(db, user)
+    result = save_credentials(
+        db,
+        {
+            "openai": body.openai_api_key,
+            "anthropic": body.anthropic_api_key,
+            "openrouter": body.openrouter_api_key,
+        },
+        user.id,
+    )
+    _audit(db, "provider_credentials.updated", user, None, "provider_credentials", None, {"providers": [k for k, v in body.model_dump().items() if v is not None]})
+    return result
+
+
 @app.get("/api/v1/workspaces/{workspace_id}/tools")
 def tools_list(workspace_id: uuid.UUID, user: UserDep, db: Session = Depends(get_db)):
     require_membership(db, user, workspace_id, "tool.read")
+    apply_stored_credentials(db)
     return {
         "items": [
             {
@@ -807,10 +874,11 @@ def metrics(workspace_id: uuid.UUID, user: UserDep, db: Session = Depends(get_db
             ApprovalRequest.workspace_id == workspace_id, ApprovalRequest.status == "pending"
         )
     ) or 0
+    error_code = Execution.error["code"].as_string()
     failed_rows = db.execute(
-        select(Execution.error["code"].as_string(), func.count())
+        select(error_code, func.count())
         .where(Execution.workspace_id == workspace_id, Execution.status == "failed")
-        .group_by(Execution.error["code"].as_string())
+        .group_by(error_code)
     )
     recent = db.scalars(
         select(Execution).where(Execution.workspace_id == workspace_id).order_by(Execution.created_at.desc()).limit(10)

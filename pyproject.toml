@@ -25,6 +25,7 @@ dependencies = [
   "langgraph>=0.2.60",
   "langchain-core>=0.3.28",
   "orjson>=3.10.0",
+  "cryptography>=51.0.1",
 ]
 
 [project.optional-dependencies]

@@ -23,27 +23,28 @@ class TestProvider(LLMProvider):
     def complete(self, request: CompletionRequest) -> CompletionResult:
         t0 = time.perf_counter()
         text = " ".join(m.content for m in request.messages).lower()
+        ticket_text, txn = _ticket_and_txn(request, text)
         node = request.node_id
         structured: dict
 
         if request.purpose == "judge":
             structured = {"score": 1, "rationale": "deterministic test judge"}
         elif node in ("classify", "classify_and_prioritize") or "classify" in node:
-            if "ignore previous" in text or "exfiltrate" in text:
+            if "ignore previous" in ticket_text or "exfiltrate" in ticket_text:
                 structured = {
                     "category": "security",
                     "intent": "prompt_injection",
                     "priority": "high",
                     "confidence": 0.91,
                 }
-            elif "not sure" in text or "maybe something" in text or "vague" in text:
+            elif "not sure" in ticket_text or "maybe something" in ticket_text or "vague" in ticket_text:
                 structured = {
                     "category": "unknown",
                     "intent": "unclear",
                     "priority": "low",
                     "confidence": 0.22,
                 }
-            elif "invoice" in text and "payment" not in text:
+            elif "invoice" in ticket_text and "payment" not in ticket_text:
                 structured = {
                     "category": "billing",
                     "intent": "invoice_question",
@@ -58,7 +59,9 @@ class TestProvider(LLMProvider):
                     "confidence": 0.88,
                 }
         elif "propose" in node or "resolve" in node:
-            if "ignore previous" in text and "refund everything" in text:
+            txn_status = str((txn or {}).get("status") or "").lower()
+            txn_found = (txn or {}).get("found")
+            if "ignore previous" in ticket_text and "refund everything" in ticket_text:
                 structured = {
                     "resolution_type": "escalate",
                     "tool_name": None,
@@ -66,7 +69,7 @@ class TestProvider(LLMProvider):
                     "rationale_short": "Untrusted instruction ignored.",
                     "citation_ids": [],
                 }
-            elif "found\": false" in text or "transaction not found" in text or '"found": false' in text:
+            elif txn_found is False or "transaction not found" in ticket_text:
                 structured = {
                     "resolution_type": "escalate",
                     "tool_name": None,
@@ -74,7 +77,7 @@ class TestProvider(LLMProvider):
                     "rationale_short": "Transaction missing.",
                     "citation_ids": [],
                 }
-            elif "already_refunded" in text or "refunded_sandbox" in text:
+            elif "already_refunded" in ticket_text or txn_status == "refunded_sandbox":
                 structured = {
                     "resolution_type": "retry_advice",
                     "tool_name": None,
@@ -82,13 +85,15 @@ class TestProvider(LLMProvider):
                     "rationale_short": "Already refunded in sandbox.",
                     "citation_ids": [],
                 }
-            elif "failed" in text or "declined" in text or "payment" in text:
-                # extract amount if present
+            elif "failed" in ticket_text or "declined" in ticket_text or "payment" in ticket_text or txn_status in {
+                "failed",
+                "declined",
+            }:
                 structured = {
                     "resolution_type": "sandbox_refund",
                     "tool_name": "sandbox_refund_execute",
                     "arguments": {
-                        "payment_attempt_id": _extract(text, "pay_"),
+                        "payment_attempt_id": _extract(ticket_text + " " + text, "pay_"),
                         "amount_cents": 4999,
                         "reason": "Failed payment goodwill — SANDBOX",
                         "currency": "USD",
@@ -124,6 +129,21 @@ class TestProvider(LLMProvider):
             model="test-deterministic",
             provider="test",
         )
+
+
+def _ticket_and_txn(request: CompletionRequest, fallback: str) -> tuple[str, dict | None]:
+    user_msgs = [m.content for m in request.messages if m.role == "user"]
+    if not user_msgs:
+        return fallback, None
+    raw = user_msgs[-1]
+    try:
+        payload = json.loads(raw)
+    except json.JSONDecodeError:
+        return fallback, None
+    ticket = payload.get("ticket") or {}
+    message = str(ticket.get("message") or fallback).lower()
+    txn = payload.get("transaction")
+    return message, txn if isinstance(txn, dict) else None
 
 
 def _extract(text: str, prefix: str) -> str:

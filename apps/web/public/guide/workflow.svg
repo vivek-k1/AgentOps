@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 280" fill="none">
+  <rect width="960" height="280" fill="#0B0D10"/>
+  <rect width="960" height="36" fill="#111418"/>
+  <text x="16" y="23" fill="#A0A7B2" font-family="ui-sans-serif,system-ui" font-size="12">[DEMO] Payment support</text>
+  <g font-family="ui-sans-serif,system-ui" font-size="12" fill="#F0F2F5">
+    <rect x="24" y="72" width="140" height="48" rx="6" fill="#181C22" stroke="#282D35"/>
+    <rect x="24" y="72" width="3" height="48" fill="#7DD3FC"/>
+    <text x="36" y="101">Receive request</text>
+    <rect x="188" y="72" width="140" height="48" rx="6" fill="#181C22" stroke="#282D35"/>
+    <rect x="188" y="72" width="3" height="48" fill="#818CF8"/>
+    <text x="200" y="101">Classify</text>
+    <rect x="352" y="56" width="140" height="48" rx="6" fill="#181C22" stroke="#282D35"/>
+    <rect x="352" y="56" width="3" height="48" fill="#34D399"/>
+    <text x="364" y="85">Retrieve policies</text>
+    <rect x="352" y="128" width="140" height="48" rx="6" fill="#181C22" stroke="#282D35"/>
+    <rect x="352" y="128" width="3" height="48" fill="#FBBF24"/>
+    <text x="364" y="157">Lookup SANDBOX</text>
+    <rect x="516" y="128" width="140" height="48" rx="6" fill="#181C22" stroke="#282D35"/>
+    <rect x="516" y="128" width="3" height="48" fill="#F87171"/>
+    <text x="528" y="157">Human approval</text>
+    <rect x="680" y="128" width="140" height="48" rx="6" fill="#181C22" stroke="#282D35"/>
+    <rect x="680" y="128" width="3" height="48" fill="#FBBF24"/>
+    <text x="692" y="157">SANDBOX refund</text>
+    <rect x="680" y="200" width="140" height="48" rx="6" fill="#181C22" stroke="#282D35"/>
+    <rect x="680" y="200" width="3" height="48" fill="#818CF8"/>
+    <text x="692" y="229">Draft response</text>
+    <rect x="844" y="200" width="92" height="48" rx="6" fill="#181C22" stroke="#282D35"/>
+    <rect x="844" y="200" width="3" height="48" fill="#F0F2F5"/>
+    <text x="856" y="229">Complete</text>
+  </g>
+  <path d="M164 96h24M328 96h24M422 104v24M492 152h24M656 152h24M750 176v24M820 224h24" stroke="#3A4150"/>
+</svg>

@@ -142,7 +142,7 @@ Desktop-first. Compact.
 +--+---------------------------+
 ```
 
-- **Left nav (220px / collapsed 48px):** brand, workspace switcher, then Overview, Workflows, Executions, Approvals (badge = pending count), Knowledge, Tools, Evaluations, Observability, Settings. Bottom: theme toggle, user menu.
+- **Left nav (220px / collapsed 48px):** brand, workspace switcher, then Overview, Workflows, Executions, Approvals (badge = pending count), Knowledge, Tools, Evaluations, Observability, Settings. Bottom: Model keys (admins), theme toggle.
 - **Top bar 40px:** breadcrumbs, global search (opens palette), contextual page actions, notifications bell, user avatar.
 - Global search and command palette share the same Cmd/Ctrl+K surface.
 - Authenticated pages **do not** have marketing heroes. Overview is an operational control center.

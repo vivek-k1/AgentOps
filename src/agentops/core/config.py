@@ -36,6 +36,7 @@ class Settings(BaseSettings):
     anthropic_api_key: str = ""
     openai_api_key: str = ""
     gemini_api_key: str = ""
+    openrouter_api_key: str = ""
     openai_compatible_base_url: str = ""
     openai_compatible_api_key: str = ""
 

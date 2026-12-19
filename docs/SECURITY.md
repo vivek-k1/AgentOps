@@ -54,10 +54,10 @@ Roles: **Owner**, **Admin**, **Operator**, **Viewer**. Permissions are additive 
 | Evaluation: mutate datasets / start runs | Y | Y | — | — |
 | Observability metrics | Y | Y | Y | Y |
 | Audit log | Y | Y | — | — |
-| Provider credentials (server env only) | Y* | — | — | — |
+| Provider credentials (write encrypted keys) | Y | Y | — | — |
 | Notifications (own) | Y | Y | Y | Y |
 
-\* Provider API keys are **never** writable via the API in v1. They live in server environment variables. The Owner can select *which configured provider* a workflow uses; they cannot paste keys into the UI. This is an explicit trade-off against a secrets-manager UI (see ROADMAP limitations).
+\* Workspace admins and owners may submit GPT, Claude, and OpenRouter keys through the UI. The API encrypts them with `APP_SECRET_KEY`, stores ciphertext only, and returns a short hint. Full keys are never sent back to the browser. Process environment variables remain a fallback when no stored key exists.
 
 Agents **cannot** gain a role. Tool execution uses the execution's workspace membership of the *creating user* intersected with the tool's own authorization requirements (e.g. `sandbox_refund_execute` requires Operator-equivalent and an approved `approval_request`).
 
@@ -71,7 +71,7 @@ Agents **cannot** gain a role. Tool execution uses the execution's workspace mem
 ## 5. Secret management
 
 - `.env` is gitignored. `.env.example` contains placeholders only.
-- Provider keys (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, `LANGFUSE_*`) exist only as process env on API and worker.
+- Provider keys may come from process env (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `OPENROUTER_API_KEY`, `GEMINI_API_KEY`, `LANGFUSE_*`) or from encrypted rows in `provider_credentials`. Ciphertext is decrypted only inside the API/worker process.
 - `tool_configurations.credential_ref` stores the *name* of an env var, never the value.
 - Execution logs, events, SSE payloads, and the JSON viewer redact values matching a denylist (Authorization headers, `api_key`, `token`, `password`, `secret`, plus provider-specific key prefixes). Redaction happens **at write time** into `execution_events` / `execution_steps`, not only at display time.
 - pCloud / other third-party OAuth tokens: not used. If a future connector needs them, they stay server-side.
