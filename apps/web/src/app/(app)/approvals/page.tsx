@@ -5,6 +5,7 @@ import { useState } from "react";
 import { api, wsPath } from "@/lib/api";
 import { useWorkspaceId } from "@/lib/useWorkspace";
 import { StatusTick } from "@/components/StatusTick";
+import { EmptyState, JsonBlock, PageHeader } from "@/components/ui";
 
 type Approval = {
   id: string;
@@ -40,62 +41,70 @@ export default function ApprovalsPage() {
       qc.invalidateQueries({ queryKey: ["approvals", ws] });
     },
   });
+  const items = q.data?.items || [];
   return (
-    <div className="flex h-full">
-      <div className="w-1/2 overflow-auto border-r p-4">
-        <h1 className="mb-3 text-[20px] font-medium">Approvals</h1>
-        <table className="w-full text-left">
-          <thead className="text-[12px] text-[var(--text-muted)]">
-            <tr>
-              <th className="py-2">Action</th>
-              <th>Risk</th>
-              <th>Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            {(q.data?.items || []).map((a) => (
-              <tr key={a.id} className="cursor-pointer border-t" onClick={() => setSel(a)}>
-                <td className="py-2 font-mono text-[12px]">{a.tool_name}</td>
-                <td>{a.risk_level}</td>
-                <td>
-                  <StatusTick status={a.status} />
-                </td>
+    <div className="flex h-full min-h-0 flex-col lg:flex-row">
+      <div className="min-h-0 w-full overflow-auto border-b p-5 lg:w-1/2 lg:border-b-0 lg:border-r">
+        <PageHeader title="Approvals" description="Sensitive tools pause here. Payloads are frozen." />
+        {items.length === 0 ? (
+          <EmptyState>No pending approvals.</EmptyState>
+        ) : (
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th>Action</th>
+                <th>Risk</th>
+                <th>Status</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-        {(q.data?.items || []).length === 0 && (
-          <p className="mt-4 text-[var(--text-muted)]">No pending approvals.</p>
+            </thead>
+            <tbody>
+              {items.map((a) => (
+                <tr
+                  key={a.id}
+                  className={`cursor-pointer ${sel?.id === a.id ? "is-selected" : ""}`}
+                  onClick={() => setSel(a)}
+                >
+                  <td className="mono text-[12px]">{a.tool_name}</td>
+                  <td className="capitalize">{a.risk_level}</td>
+                  <td>
+                    <StatusTick status={a.status} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         )}
       </div>
-      <div className="w-1/2 overflow-auto p-4">
+      <div className="min-h-0 w-full overflow-auto p-5 lg:w-1/2">
         {sel ? (
           <>
-            <div className="mb-2 text-[12px] uppercase text-[var(--warning)]">SANDBOX</div>
-            <div className="mb-2 font-mono">{sel.tool_name}</div>
-            <p className="mb-2 text-[12px] text-[var(--text-secondary)]">{sel.expected_side_effects}</p>
-            <pre className="mb-3 whitespace-pre-wrap border p-2 font-mono text-[11px]">
-              {JSON.stringify(sel.action_payload, null, 2)}
-            </pre>
-            <pre className="mb-3 whitespace-pre-wrap border p-2 font-mono text-[11px]">
-              {JSON.stringify(sel.evidence, null, 2)}
-            </pre>
-            <textarea
-              className="mb-2 h-20 w-full border bg-transparent p-2"
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-            />
-            <div className="flex gap-2">
-              <button className="h-8 bg-[var(--success)] px-3 text-black" onClick={() => decide.mutate("approve")}>
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <div>
+                <div className="mono text-[11px] uppercase tracking-wide text-[var(--warning)]">SANDBOX</div>
+                <div className="mono mt-1 text-[13px]">{sel.tool_name}</div>
+              </div>
+              <StatusTick status={sel.status} />
+            </div>
+            <p className="mb-3 text-[12px] leading-5 text-[var(--text-secondary)]">{sel.expected_side_effects}</p>
+            <div className="mb-2 text-[12px] text-[var(--text-muted)]">Frozen payload</div>
+            <JsonBlock value={sel.action_payload} />
+            <div className="mb-2 mt-3 text-[12px] text-[var(--text-muted)]">Evidence</div>
+            <JsonBlock value={sel.evidence} />
+            <label className="field mt-4">
+              <span className="field-label">Reason</span>
+              <textarea className="textarea" value={reason} onChange={(e) => setReason(e.target.value)} />
+            </label>
+            <div className="mt-3 flex gap-2">
+              <button className="btn btn-success" disabled={decide.isPending} onClick={() => decide.mutate("approve")}>
                 Approve
               </button>
-              <button className="h-8 border px-3" onClick={() => decide.mutate("reject")}>
+              <button className="btn btn-secondary" disabled={decide.isPending} onClick={() => decide.mutate("reject")}>
                 Reject
               </button>
             </div>
           </>
         ) : (
-          <p className="text-[var(--text-muted)]">Select a request. Payloads are frozen; you cannot edit then approve.</p>
+          <EmptyState>Select a request. Payloads are frozen; you cannot edit then approve.</EmptyState>
         )}
       </div>
     </div>

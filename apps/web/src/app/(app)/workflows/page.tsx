@@ -1,9 +1,10 @@
 "use client";
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import Link from "next/link";
 import { api, wsPath } from "@/lib/api";
+import { shortId } from "@/lib/format";
 import { useWorkspaceId } from "@/lib/useWorkspace";
+import { EmptyState, PageHeader, Panel, TextLink } from "@/components/ui";
 
 export default function WorkflowsPage() {
   const ws = useWorkspaceId();
@@ -24,32 +25,42 @@ export default function WorkflowsPage() {
       window.location.href = `/workflows/${d.id}`;
     },
   });
+  const items = q.data?.items || [];
   return (
-    <div className="p-4">
-      <div className="mb-3 flex items-center justify-between">
-        <h1 className="text-[20px] font-medium">Workflows</h1>
-        <button className="h-8 rounded-[4px] bg-[var(--accent)] px-3 text-white" onClick={() => create.mutate()}>
-          New workflow
-        </button>
-      </div>
-      <table className="w-full border text-left">
-        <thead className="bg-[var(--bg-surface)] text-[12px] text-[var(--text-muted)]">
-          <tr>
-            <th className="px-3 py-2">Name</th>
-            <th className="px-3 py-2">ID</th>
-          </tr>
-        </thead>
-        <tbody>
-          {(q.data?.items || []).map((w) => (
-            <tr key={w.id} className="border-t hover:bg-[var(--bg-hover)]">
-              <td className="px-3 py-2">
-                <Link href={`/workflows/${w.id}`}>{w.name}</Link>
-              </td>
-              <td className="px-3 py-2 font-mono text-[12px] text-[var(--text-muted)]">{w.id}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+    <div className="page">
+      <PageHeader
+        title="Workflows"
+        description="Draft graphs, publish immutable versions, and run them from the editor."
+        actions={
+          <button className="btn btn-primary" onClick={() => create.mutate()} disabled={create.isPending}>
+            New workflow
+          </button>
+        }
+      />
+      <Panel>
+        {items.length === 0 ? (
+          <EmptyState>{q.isLoading ? "Loading workflows…" : "No workflows yet. Create one to start."}</EmptyState>
+        ) : (
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>ID</th>
+              </tr>
+            </thead>
+            <tbody>
+              {items.map((w) => (
+                <tr key={w.id}>
+                  <td>
+                    <TextLink href={`/workflows/${w.id}`}>{w.name}</TextLink>
+                  </td>
+                  <td className="mono text-[12px] text-[var(--text-muted)]">{shortId(w.id, 12)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </Panel>
     </div>
   );
 }

@@ -1,4 +1,11 @@
-# Deploy AgentOps locally
+# Deploy AgentOps
+
+Public demo (Railway, not this PC): https://agentops-production-c5ecb181.up.railway.app
+
+The hosted demo sleeps after idle time on the free plan. The first request can take a short while to wake. Demo login: `owner@demo.agentops.local` / `demo-password-ok`.
+
+## Local
+
 
 This stack is: Postgres (pgvector) + Redis + API + Celery worker + Celery beat + Next.js.
 

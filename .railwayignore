@@ -1,0 +1,13 @@
+.git
+.venv
+node_modules
+apps/web/.next
+.next
+/data
+/uploads
+*.log
+infrastructure/*.exe
+infrastructure/*.yaml
+.env
+.env.*
+!.env.example

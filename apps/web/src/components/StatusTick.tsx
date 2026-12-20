@@ -14,9 +14,9 @@ const colors: Record<string, string> = {
 
 export function StatusTick({ status }: { status: string }) {
   return (
-    <span className="inline-flex items-center gap-2 text-[var(--text-secondary)]">
+    <span className="inline-flex items-center gap-2 text-[12px] text-[var(--text-secondary)]">
       <span
-        className="inline-block h-2 w-2"
+        className="inline-block h-2 w-2 shrink-0"
         style={{ background: colors[status] || "var(--text-muted)" }}
       />
       <span className="capitalize">{status.replaceAll("_", " ")}</span>

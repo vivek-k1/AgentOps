@@ -1,10 +1,11 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import Link from "next/link";
 import { api, wsPath } from "@/lib/api";
+import { formatWhen, shortId } from "@/lib/format";
 import { useWorkspaceId } from "@/lib/useWorkspace";
 import { StatusTick } from "@/components/StatusTick";
+import { EmptyState, PageHeader, Panel, TextLink } from "@/components/ui";
 
 type Overview = {
   success_rate: number | null;
@@ -26,15 +27,15 @@ export default function OverviewPage() {
   });
   const d = q.data;
   return (
-    <div className="p-4">
-      <h1 className="mb-4 text-[20px] font-medium leading-7">Overview</h1>
-      {!d || d.empty ? (
-        <p className="text-[var(--text-secondary)]">
-          No executions in this workspace yet. Publish a workflow and run it.
-        </p>
+    <div className="page">
+      <PageHeader title="Overview" description="Live operational snapshot for this workspace." />
+      {q.isLoading ? (
+        <EmptyState>Loading metrics…</EmptyState>
+      ) : !d || d.empty ? (
+        <EmptyState>No executions in this workspace yet. Publish a workflow and run it.</EmptyState>
       ) : (
         <>
-          <div className="mb-4 grid grid-cols-5 border">
+          <div className="kpi-strip mb-4">
             {[
               ["Success rate", d.success_rate == null ? "—" : `${Math.round(d.success_rate * 100)}%`],
               ["Active", String(d.active_executions)],
@@ -42,46 +43,51 @@ export default function OverviewPage() {
               ["Executions", String(d.total_executions)],
               ["Est. spend", `$${d.estimated_spend.toFixed(4)}`],
             ].map(([k, v]) => (
-              <div key={k} className="border-r px-3 py-3 last:border-r-0">
-                <div className="text-[12px] text-[var(--text-muted)]">{k}</div>
-                <div className="font-mono text-[16px] tabular-nums">{v}</div>
+              <div key={k} className="kpi-cell">
+                <span>{k}</span>
+                <strong>{v}</strong>
               </div>
             ))}
           </div>
-          <div className="grid grid-cols-12 gap-4">
-            <div className="col-span-8 border">
-              <div className="border-b px-3 py-2 text-[12px] text-[var(--text-muted)]">Recent runs</div>
-              <table className="w-full text-left">
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
+            <Panel title="Recent runs" className="xl:col-span-8">
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th>Execution</th>
+                    <th>Status</th>
+                    <th>Started</th>
+                  </tr>
+                </thead>
                 <tbody>
                   {d.recent.map((r) => (
-                    <tr key={r.id} className="border-t">
-                      <td className="px-3 py-2 font-mono text-[12px]">
-                        <Link href={`/executions/${r.id}`}>{r.id.slice(0, 8)}</Link>
+                    <tr key={r.id}>
+                      <td className="mono text-[12px]">
+                        <TextLink href={`/executions/${r.id}`}>{shortId(r.id)}</TextLink>
                       </td>
-                      <td className="px-3 py-2">
+                      <td>
                         <StatusTick status={r.status} />
                       </td>
-                      <td className="px-3 py-2 text-[12px] text-[var(--text-muted)]">{r.created_at}</td>
+                      <td className="text-[12px] text-[var(--text-muted)]">{formatWhen(r.created_at)}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
-            </div>
-            <div className="col-span-4 border">
-              <div className="border-b px-3 py-2 text-[12px] text-[var(--text-muted)]">Failure breakdown</div>
+            </Panel>
+            <Panel title="Failure breakdown" className="xl:col-span-4">
               {d.failure_breakdown.length === 0 ? (
-                <p className="p-3 text-[12px] text-[var(--text-muted)]">No failures.</p>
+                <EmptyState>No failures.</EmptyState>
               ) : (
                 <ul className="p-3 text-[12px]">
                   {d.failure_breakdown.map((f) => (
-                    <li key={f.code} className="flex justify-between">
-                      <span className="font-mono">{f.code}</span>
-                      <span>{f.count}</span>
+                    <li key={f.code} className="flex justify-between py-1">
+                      <span className="mono">{f.code}</span>
+                      <span className="mono">{f.count}</span>
                     </li>
                   ))}
                 </ul>
               )}
-            </div>
+            </Panel>
           </div>
         </>
       )}

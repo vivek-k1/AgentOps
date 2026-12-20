@@ -2,7 +2,10 @@
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, wsPath } from "@/lib/api";
+import { shortId } from "@/lib/format";
 import { useWorkspaceId } from "@/lib/useWorkspace";
+import { StatusTick } from "@/components/StatusTick";
+import { EmptyState, PageHeader, Panel, TextLink } from "@/components/ui";
 
 export default function EvaluationsPage() {
   const ws = useWorkspaceId();
@@ -41,41 +44,50 @@ export default function EvaluationsPage() {
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["evalruns", ws] }),
   });
+  const items = runs.data?.items || [];
   return (
-    <div className="p-4">
-      <div className="mb-3 flex items-center justify-between">
-        <h1 className="text-[20px] font-medium">Evaluations</h1>
-        <button className="h-8 bg-[var(--accent)] px-3 text-white" onClick={() => start.mutate()}>
-          Run dataset
-        </button>
-      </div>
-      <p className="mb-4 text-[12px] text-[var(--text-secondary)]">
-        {(ds.data?.items || [])[0]?.name || "No dataset"} — deterministic assertions; LLM-as-judge is not ground truth.
-      </p>
-      {start.error && <p className="mb-2 text-[var(--error)]">{(start.error as Error).message}</p>}
-      <table className="w-full border text-left">
-        <thead className="text-[12px] text-[var(--text-muted)]">
-          <tr>
-            <th className="px-3 py-2">Run</th>
-            <th>Status</th>
-            <th>Pass rate</th>
-          </tr>
-        </thead>
-        <tbody>
-          {(runs.data?.items || []).map((r) => (
-            <tr key={r.id} className="border-t">
-              <td className="px-3 py-2 font-mono text-[12px]">
-                <a href={`/evaluations/${r.id}`}>{r.id}</a>
-              </td>
-              <td>{r.status}</td>
-              <td className="font-mono">
-                {r.summary?.passed}/{r.summary?.total} (
-                {r.summary?.pass_rate != null ? Math.round(r.summary.pass_rate * 100) : "—"}%)
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+    <div className="page">
+      <PageHeader
+        title="Evaluations"
+        description={`${(ds.data?.items || [])[0]?.name || "No dataset"} — deterministic assertions; LLM-as-judge is not ground truth.`}
+        actions={
+          <button className="btn btn-primary" disabled={start.isPending} onClick={() => start.mutate()}>
+            Run dataset
+          </button>
+        }
+      />
+      {start.error && <p className="mb-3 text-[12px] text-[var(--error)]">{(start.error as Error).message}</p>}
+      <Panel>
+        {items.length === 0 ? (
+          <EmptyState>{runs.isLoading ? "Loading evaluation runs…" : "No evaluation runs yet."}</EmptyState>
+        ) : (
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th>Run</th>
+                <th>Status</th>
+                <th>Pass rate</th>
+              </tr>
+            </thead>
+            <tbody>
+              {items.map((r) => (
+                <tr key={r.id}>
+                  <td className="mono text-[12px]">
+                    <TextLink href={`/evaluations/${r.id}`}>{shortId(r.id, 12)}</TextLink>
+                  </td>
+                  <td>
+                    <StatusTick status={r.status} />
+                  </td>
+                  <td className="mono">
+                    {r.summary?.passed}/{r.summary?.total} (
+                    {r.summary?.pass_rate != null ? Math.round(r.summary.pass_rate * 100) : "—"}%)
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </Panel>
     </div>
   );
 }

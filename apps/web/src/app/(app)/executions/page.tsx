@@ -1,10 +1,11 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import Link from "next/link";
 import { api, wsPath } from "@/lib/api";
+import { formatWhen, shortId } from "@/lib/format";
 import { useWorkspaceId } from "@/lib/useWorkspace";
 import { StatusTick } from "@/components/StatusTick";
+import { EmptyState, PageHeader, Panel, TextLink } from "@/components/ui";
 
 export default function ExecutionsPage() {
   const ws = useWorkspaceId();
@@ -17,33 +18,40 @@ export default function ExecutionsPage() {
         wsPath(ws!, "/executions"),
       ),
   });
+  const items = q.data?.items || [];
   return (
-    <div className="p-4">
-      <h1 className="mb-3 text-[20px] font-medium">Executions</h1>
-      <table className="w-full border text-left">
-        <thead className="text-[12px] text-[var(--text-muted)]">
-          <tr>
-            <th className="px-3 py-2">ID</th>
-            <th className="px-3 py-2">Status</th>
-            <th className="px-3 py-2">Node</th>
-            <th className="px-3 py-2">Created</th>
-          </tr>
-        </thead>
-        <tbody>
-          {(q.data?.items || []).map((e) => (
-            <tr key={e.id} className="border-t hover:bg-[var(--bg-hover)]">
-              <td className="px-3 py-2 font-mono text-[12px]">
-                <Link href={`/executions/${e.id}`}>{e.id}</Link>
-              </td>
-              <td className="px-3 py-2">
-                <StatusTick status={e.status} />
-              </td>
-              <td className="px-3 py-2 font-mono text-[12px]">{e.current_node_id}</td>
-              <td className="px-3 py-2 text-[12px] text-[var(--text-muted)]">{e.created_at}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+    <div className="page">
+      <PageHeader title="Executions" description="Every run keeps a timeline, step outputs, and token counts." />
+      <Panel>
+        {items.length === 0 ? (
+          <EmptyState>{q.isLoading ? "Loading executions…" : "No executions yet."}</EmptyState>
+        ) : (
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Status</th>
+                <th>Node</th>
+                <th>Created</th>
+              </tr>
+            </thead>
+            <tbody>
+              {items.map((e) => (
+                <tr key={e.id}>
+                  <td className="mono text-[12px]">
+                    <TextLink href={`/executions/${e.id}`}>{shortId(e.id, 12)}</TextLink>
+                  </td>
+                  <td>
+                    <StatusTick status={e.status} />
+                  </td>
+                  <td className="mono text-[12px]">{e.current_node_id || "—"}</td>
+                  <td className="text-[12px] text-[var(--text-muted)]">{formatWhen(e.created_at)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </Panel>
     </div>
   );
 }

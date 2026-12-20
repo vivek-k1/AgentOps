@@ -16,6 +16,9 @@ depends_on = None
 
 
 def upgrade() -> None:
+    bind = op.get_bind()
+    if sa.inspect(bind).has_table("provider_credentials"):
+        return
     op.create_table(
         "provider_credentials",
         sa.Column("provider", sa.Text(), primary_key=True),

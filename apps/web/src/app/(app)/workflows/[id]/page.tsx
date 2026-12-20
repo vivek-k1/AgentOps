@@ -8,6 +8,8 @@ import {
   Background,
   Controls,
   MiniMap,
+  Handle,
+  Position,
   addEdge,
   useEdgesState,
   useNodesState,
@@ -15,6 +17,7 @@ import {
   Connection,
   Node,
   Edge,
+  NodeProps,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import { api, wsPath } from "@/lib/api";
@@ -42,6 +45,17 @@ const RULE: Record<string, string> = {
   output: "var(--text-primary)",
 };
 
+const TYPE_LABEL: Record<string, string> = {
+  trigger: "Trigger",
+  llm_agent: "Model",
+  knowledge_retrieval: "Retrieve",
+  tool_call: "Tool",
+  condition: "Condition",
+  transform: "Transform",
+  approval: "Approval",
+  output: "Output",
+};
+
 type GraphNode = {
   id: string;
   type: string;
@@ -51,36 +65,47 @@ type GraphNode = {
 };
 type GraphEdge = { id: string; source: string; target: string; label?: string | null };
 
+function WorkflowNode({ data, selected }: NodeProps) {
+  const type = String((data as { type?: string }).type || "");
+  return (
+    <div className={`wf-node ${selected ? "is-selected" : ""}`} style={{ borderLeftColor: RULE[type] || "var(--border-strong)" }}>
+      <Handle type="target" position={Position.Left} />
+      <div className="wf-node-type">{TYPE_LABEL[type] || type}</div>
+      <div className="wf-node-name">{String((data as { label?: string }).label || type)}</div>
+      <Handle type="source" position={Position.Right} />
+    </div>
+  );
+}
+
+const nodeTypes = { workflow: WorkflowNode };
+
 function FitGraph({ nodeCount }: { nodeCount: number }) {
-  const { fitView } = useReactFlow();
+  const { setViewport } = useReactFlow();
   useEffect(() => {
     if (!nodeCount) return;
-    const run = () => fitView({ padding: 0.18, minZoom: 0.15, maxZoom: 1 });
+    const run = () => setViewport({ x: 28, y: 36, zoom: 0.82 });
     const frame = requestAnimationFrame(run);
     const later = window.setTimeout(run, 200);
     return () => {
       cancelAnimationFrame(frame);
       window.clearTimeout(later);
     };
-  }, [nodeCount, fitView]);
+  }, [nodeCount, setViewport]);
   return null;
+}
+
+function nodeStyle() {
+  return { background: "transparent", border: "none", padding: 0, width: 188 };
 }
 
 function toFlow(graph: { nodes?: GraphNode[]; edges?: GraphEdge[] } | null): { nodes: Node[]; edges: Edge[] } {
   return {
     nodes: (graph?.nodes || []).map((n) => ({
       id: n.id,
+      type: "workflow",
       position: n.position,
       data: { label: n.name, type: n.type, raw: n.data },
-      style: {
-        borderLeft: `3px solid ${RULE[n.type] || "#888"}`,
-        borderRadius: 6,
-        background: "var(--bg-elevated)",
-        color: "var(--text-primary)",
-        border: "1px solid var(--border)",
-        width: 180,
-        fontSize: 13,
-      },
+      style: nodeStyle(),
     })),
     edges: (graph?.edges || []).map((e) => ({
       id: e.id,
@@ -100,6 +125,7 @@ export default function EditorPage() {
   const [selected, setSelected] = useState<Node | null>(null);
   const [nodes, setNodes, onNodesChange] = useNodesState([] as Node[]);
   const [edges, setEdges, onEdgesChange] = useEdgesState([] as Edge[]);
+  const [busy, setBusy] = useState<string | null>(null);
 
   useEffect(() => {
     if (!ws) return;
@@ -144,14 +170,10 @@ export default function EditorPage() {
       ...ns,
       {
         id: nid,
+        type: "workflow",
         position: { x: 80 + ns.length * 24, y: 80 + ns.length * 16 },
-        data: { label: type, type, raw: type === "tool_call" ? { tool_name: "transaction_lookup" } : {} },
-        style: {
-          borderLeft: `3px solid ${RULE[type]}`,
-          borderRadius: 6,
-          background: "var(--bg-elevated)",
-          width: 180,
-        },
+        data: { label: TYPE_LABEL[type] || type, type, raw: type === "tool_call" ? { tool_name: "transaction_lookup" } : {} },
+        style: nodeStyle(),
       },
     ]);
   }
@@ -167,71 +189,91 @@ export default function EditorPage() {
 
   async function validate() {
     if (!ws) return;
-    await save();
-    const r = await api<{ valid: boolean; issues: { message: string; node_id?: string }[] }>(
-      wsPath(ws, `/workflows/${id}/validate`),
-      { method: "POST" },
-    );
-    setIssues(r.issues);
+    setBusy("validate");
+    try {
+      await save();
+      const r = await api<{ valid: boolean; issues: { message: string; node_id?: string }[] }>(
+        wsPath(ws, `/workflows/${id}/validate`),
+        { method: "POST" },
+      );
+      setIssues(r.issues);
+    } finally {
+      setBusy(null);
+    }
   }
 
   async function publish() {
     if (!ws) return;
-    await save();
-    await api(wsPath(ws, `/workflows/${id}/versions`), { method: "POST" });
+    setBusy("publish");
+    try {
+      await save();
+      await api(wsPath(ws, `/workflows/${id}/versions`), { method: "POST" });
+    } finally {
+      setBusy(null);
+    }
   }
 
   async function run() {
     if (!ws) return;
-    const ex = await api<{ id: string }>(wsPath(ws, "/executions"), {
-      method: "POST",
-      body: JSON.stringify({
-        workflow_id: id,
-        input: {
-          customer_id: "cust_demo_002",
-          payment_attempt_id: "pay_demo_failed_002",
-          message: "My card was declined on a failed payment, please refund.",
-        },
-      }),
-    });
-    window.location.href = `/executions/${ex.id}`;
+    setBusy("run");
+    try {
+      const ex = await api<{ id: string }>(wsPath(ws, "/executions"), {
+        method: "POST",
+        body: JSON.stringify({
+          workflow_id: id,
+          input: {
+            customer_id: "cust_demo_002",
+            payment_attempt_id: "pay_demo_failed_002",
+            message: "My card was declined on a failed payment, please refund.",
+          },
+        }),
+      });
+      window.location.href = `/executions/${ex.id}`;
+    } finally {
+      setBusy(null);
+    }
   }
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex h-10 items-center gap-2 border-b bg-[var(--bg-surface)] px-3">
-        <input className="h-7 bg-transparent text-[13px] font-medium" value={name} onChange={(e) => setName(e.target.value)} />
-        <span className="font-mono text-[11px] text-[var(--text-muted)]">lock {lock}</span>
+      <div className="flex h-11 items-center gap-2 border-b bg-[var(--bg-surface)] px-3">
+        <input
+          className="h-7 min-w-0 flex-1 bg-transparent text-[13px] font-medium outline-none"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+        />
+        <span className="mono text-[11px] text-[var(--text-muted)]">lock {lock}</span>
         <div className="ml-auto flex gap-2">
-          <button className="h-7 rounded-[4px] border px-2" onClick={validate}>
+          <button className="btn btn-secondary btn-sm" disabled={!!busy} onClick={validate}>
             Validate
           </button>
-          <button className="h-7 rounded-[4px] border px-2" onClick={save}>
+          <button className="btn btn-secondary btn-sm" disabled={!!busy} onClick={() => save()}>
             Save
           </button>
-          <button className="h-7 rounded-[4px] border px-2" onClick={publish}>
+          <button className="btn btn-secondary btn-sm" disabled={!!busy} onClick={publish}>
             Publish
           </button>
-          <button className="h-7 rounded-[4px] bg-[var(--accent)] px-2 text-white" onClick={run}>
+          <button className="btn btn-primary btn-sm" disabled={!!busy} onClick={run}>
             Run
           </button>
         </div>
       </div>
       {issues.length > 0 && (
-        <div className="border-b px-3 py-1 text-[12px] text-[var(--error)]">
+        <div className="border-b px-3 py-2 text-[12px] text-[var(--error)]">
           {issues.map((i) => i.message).join(" · ")}
         </div>
       )}
       <div className="flex min-h-0 min-w-0 flex-1">
-        <aside className="hidden w-[220px] shrink-0 overflow-auto border-r bg-[var(--bg-surface)] p-2 md:block">
-          <div className="mb-2 text-[11px] uppercase text-[var(--text-muted)]">Node library</div>
+        <aside className="hidden w-[188px] shrink-0 overflow-auto border-r bg-[var(--bg-surface)] p-3 sm:block">
+          <div className="mb-2 text-[11px] uppercase tracking-wide text-[var(--text-muted)]">Node library</div>
           {TYPES.map((t) => (
             <button
               key={t}
-              className="mb-1 block w-full rounded-[4px] border px-2 py-1 text-left text-[12px]"
+              className="mb-1 flex w-full items-center gap-2 rounded-[4px] border px-2 py-1.5 text-left text-[12px] hover:bg-[var(--bg-hover)]"
               onClick={() => addNode(t)}
             >
-              {t}
+              <span className="h-2 w-2" style={{ background: RULE[t] }} />
+              <span>{TYPE_LABEL[t]}</span>
             </button>
           ))}
         </aside>
@@ -240,42 +282,57 @@ export default function EditorPage() {
             <ReactFlow
               nodes={nodes}
               edges={edges}
+              nodeTypes={nodeTypes}
               onNodesChange={onNodesChange}
               onEdgesChange={onEdgesChange}
               onConnect={onConnect}
               onSelectionChange={(s) => setSelected(s.nodes[0] || null)}
               minZoom={0.15}
-              fitView
-              fitViewOptions={{ padding: 0.18, minZoom: 0.15 }}
+              defaultViewport={{ x: 28, y: 36, zoom: 0.82 }}
+              proOptions={{ hideAttribution: true }}
+              defaultEdgeOptions={{ style: { stroke: "var(--border-strong)" } }}
             >
               <FitGraph nodeCount={nodes.length} />
-              <Background gap={16} />
-              <MiniMap />
-              <Controls />
+              <Background gap={16} color="var(--border)" />
+              <MiniMap
+                pannable
+                zoomable
+                maskColor="rgba(9,11,14,0.55)"
+                nodeColor={(n) => RULE[String((n.data as { type?: string }).type)] || "#888"}
+              />
+              <Controls showInteractive={false} />
             </ReactFlow>
           </ReactFlowProvider>
         </div>
-        <aside className="hidden w-[320px] shrink-0 overflow-auto border-l bg-[var(--bg-surface)] p-3 lg:block">
-          <div className="mb-2 text-[12px] text-[var(--text-muted)]">Inspector</div>
+        <aside className="hidden w-[320px] shrink-0 overflow-auto border-l bg-[var(--bg-surface)] p-4 lg:block">
+          <div className="mb-3 text-[12px] text-[var(--text-muted)]">Inspector</div>
           {selected ? (
-            <div className="space-y-2 text-[12px]">
-              <div className="font-mono">{selected.id}</div>
-              <div>{String((selected.data as { type: string }).type)}</div>
-              <label className="block text-[var(--text-muted)]">Name</label>
-              <input
-                className="h-8 w-full rounded-[4px] border bg-transparent px-2"
-                value={String((selected.data as { label: string }).label)}
-                onChange={(e) =>
-                  setNodes((ns) =>
-                    ns.map((n) => (n.id === selected.id ? { ...n, data: { ...n.data, label: e.target.value } } : n)),
-                  )
-                }
-              />
+            <div className="space-y-3 text-[12px]">
+              <div>
+                <div className="text-[var(--text-muted)]">Node</div>
+                <div className="mono mt-1">{selected.id}</div>
+              </div>
+              <div>
+                <div className="text-[var(--text-muted)]">Type</div>
+                <div className="mt-1">{TYPE_LABEL[String((selected.data as { type: string }).type)]}</div>
+              </div>
+              <label className="field">
+                <span className="field-label">Name</span>
+                <input
+                  className="input"
+                  value={String((selected.data as { label: string }).label)}
+                  onChange={(e) =>
+                    setNodes((ns) =>
+                      ns.map((n) => (n.id === selected.id ? { ...n, data: { ...n.data, label: e.target.value } } : n)),
+                    )
+                  }
+                />
+              </label>
               {(selected.data as { type: string }).type === "tool_call" && (
-                <>
-                  <label className="block text-[var(--text-muted)]">Tool</label>
+                <label className="field">
+                  <span className="field-label">Tool</span>
                   <input
-                    className="h-8 w-full rounded-[4px] border bg-transparent px-2 font-mono"
+                    className="input mono"
                     defaultValue={String(((selected.data as { raw?: { tool_name?: string } }).raw || {}).tool_name || "")}
                     onBlur={(e) =>
                       setNodes((ns) =>
@@ -287,11 +344,13 @@ export default function EditorPage() {
                       )
                     }
                   />
-                </>
+                </label>
               )}
             </div>
           ) : (
-            <p className="text-[12px] text-[var(--text-muted)]">Select a node. Model default: test / deterministic.</p>
+            <p className="text-[12px] leading-5 text-[var(--text-muted)]">
+              Select a node to inspect it. Default model: test / deterministic.
+            </p>
           )}
         </aside>
       </div>

@@ -12,17 +12,23 @@ const STEPS = [
 export default function LandingPage() {
   return (
     <div className="landing min-h-screen bg-[var(--bg-app)] text-[var(--text-primary)]">
-      <header className="sticky top-0 z-20 border-b bg-[var(--bg-surface)]">
+      <header className="sticky top-0 z-20 border-b bg-[var(--bg-surface)]/95 backdrop-blur-0">
         <div className="mx-auto flex h-12 max-w-[1120px] items-center justify-between px-6">
           <Link href="/" className="flex items-center gap-2">
             <Mark size={18} />
             <span className="text-[14px] font-medium tracking-tight">AgentOps</span>
           </Link>
           <nav className="flex items-center gap-4 text-[13px] text-[var(--text-secondary)]">
-            <a href="#path">Flagship path</a>
-            <a href="#guide">Guide</a>
-            <a href="#control">Control</a>
-            <Link href="/login" className="h-8 rounded-[4px] bg-[var(--accent)] px-3 leading-8 text-white">
+            <a href="#path" className="hidden sm:inline hover:text-[var(--text-primary)]">
+              Flagship path
+            </a>
+            <a href="#guide" className="hidden sm:inline hover:text-[var(--text-primary)]">
+              Guide
+            </a>
+            <a href="#control" className="hidden md:inline hover:text-[var(--text-primary)]">
+              Control
+            </a>
+            <Link href="/login" className="btn btn-primary">
               Sign in
             </Link>
           </nav>
@@ -41,11 +47,11 @@ export default function LandingPage() {
               calls, typed tools, and human approval. The flagship path is failed-payment support ending in a
               SANDBOX refund.
             </p>
-            <div className="mt-8 flex gap-3">
-              <Link href="/login" className="h-9 rounded-[4px] bg-[var(--accent)] px-4 text-[13px] leading-9 text-white">
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Link href="/login" className="btn btn-primary h-9 px-4">
                 Open the demo
               </Link>
-              <a href="#guide" className="h-9 rounded-[4px] border px-4 text-[13px] leading-9">
+              <a href="#guide" className="btn btn-secondary h-9 px-4">
                 Follow the path
               </a>
             </div>
@@ -70,7 +76,7 @@ export default function LandingPage() {
 
         <section id="path" className="border-y bg-[var(--bg-surface)]">
           <div className="mx-auto max-w-[1120px] px-6 py-14">
-            <h2 className="text-[20px] font-medium">What the product actually does</h2>
+            <h2 className="text-[20px] font-medium tracking-[-0.02em]">What the product actually does</h2>
             <p className="mt-2 max-w-[68ch] text-[13px] leading-5 text-[var(--text-secondary)]">
               This is not a chat window. Operators publish immutable workflow versions, run them, inspect every
               node, and keep sensitive tools behind approval. Keys for GPT, Claude, and OpenRouter stay on the
@@ -92,7 +98,7 @@ export default function LandingPage() {
         </section>
 
         <section id="guide" className="mx-auto max-w-[1120px] px-6 py-14">
-          <h2 className="text-[20px] font-medium">Demo guide</h2>
+          <h2 className="text-[20px] font-medium tracking-[-0.02em]">Demo guide</h2>
           <p className="mt-2 text-[13px] text-[var(--text-secondary)]">
             Login: <span className="font-mono">owner@demo.agentops.local</span> /{" "}
             <span className="font-mono">demo-password-ok</span>
@@ -135,7 +141,7 @@ export default function LandingPage() {
         <section id="control" className="border-t bg-[var(--bg-surface)]">
           <div className="mx-auto grid max-w-[1120px] gap-10 px-6 py-14 lg:grid-cols-2">
             <div>
-              <h2 className="text-[20px] font-medium">Models and secrets</h2>
+              <h2 className="text-[20px] font-medium tracking-[-0.02em]">Models and secrets</h2>
               <p className="mt-3 text-[13px] leading-5 text-[var(--text-secondary)]">
                 Local runs use the deterministic test provider until a live key is present. After sign-in, workspace
                 admins can add GPT, Claude, or OpenRouter keys in the lower-left Model keys panel. The API encrypts
@@ -143,7 +149,7 @@ export default function LandingPage() {
               </p>
             </div>
             <div>
-              <h2 className="text-[20px] font-medium">SANDBOX boundary</h2>
+              <h2 className="text-[20px] font-medium tracking-[-0.02em]">SANDBOX boundary</h2>
               <p className="mt-3 text-[13px] leading-5 text-[var(--text-secondary)]">
                 Customers, tickets, and payment attempts in the demo are synthetic. The refund tool updates
                 sandbox rows only. Evaluation cases cover injection, missing transactions, already-refunded
@@ -157,7 +163,9 @@ export default function LandingPage() {
       <footer className="border-t">
         <div className="mx-auto flex max-w-[1120px] items-center justify-between px-6 py-5 text-[12px] text-[var(--text-muted)]">
           <span>AgentOps</span>
-          <Link href="/login">Sign in to the console</Link>
+          <Link href="/login" className="hover:text-[var(--text-primary)]">
+            Sign in to the console
+          </Link>
         </div>
       </footer>
     </div>

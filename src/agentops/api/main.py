@@ -245,7 +245,14 @@ def readyz():
 @app.get("/api/v1/auth/csrf")
 def csrf(response: Response):
     token = secrets.token_urlsafe(24)
-    response.set_cookie(settings.csrf_cookie_name, token, httponly=False, samesite="lax", path="/")
+    response.set_cookie(
+        settings.csrf_cookie_name,
+        token,
+        httponly=False,
+        samesite="lax",
+        secure=settings.app_env == "production",
+        path="/",
+    )
     return {"csrf_token": token}
 
 

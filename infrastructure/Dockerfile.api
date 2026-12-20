@@ -9,5 +9,6 @@ COPY scripts /app/scripts
 RUN pip install --no-cache-dir hatchling && pip install --no-cache-dir -e .
 ENV PYTHONPATH=/app/src
 ENV UPLOAD_DIR=/data/uploads
+ENV PORT=8000
 EXPOSE 8000
 CMD ["sh", "-c", "alembic upgrade head && python scripts/seed_demo.py && python -m agentops.api"]
